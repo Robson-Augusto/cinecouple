@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0C0F">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Uma sala de cinema só de vocês dois: indicações com dedicatória, sessões marcadas e um passaporte de memórias.">
+  <title>CineCouple</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CineCouple">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://image.tmdb.org">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+
+  <!-- Tailwind v4 via CDN (para produção pesada, gere o CSS com o CLI) -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-ink: #0B0C0F;
+      --color-panel: #14161B;
+      --color-amber: #F59E0B;
+      --color-coral: #FB7185;
+      --color-soft: #D9D6D0;
+      --color-mute: #9C9FA8;
+      --color-dim: #6B6F7A;
+      --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+    }
+  </style>
+  <link rel="stylesheet" href="/css/cinecouple.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+
+<body class="antialiased">
+
+  <!-- =============================================================== -->
+  <!-- Boas-vindas                                                      -->
+  <!-- =============================================================== -->
+  <main id="view-welcome" class="welcome" hidden>
+    <div id="poster-wall" class="poster-wall" aria-hidden="true"></div>
+    <div class="welcome-scrim" aria-hidden="true"></div>
+
+    <header class="welcome-top">
+      <p class="wordmark"><i data-icon="ticket:solid"></i><span>Cine<b>Couple</b></span></p>
+    </header>
+
+    <div class="welcome-content">
+      <section aria-labelledby="welcome-title">
+        <h1 id="welcome-title" class="display welcome-title">Uma sala de cinema só de vocês dois.</h1>
+        <p class="welcome-text">Indiquem filmes e séries um para o outro, marquem a sessão e guardem o que sentiram no passaporte da dupla.</p>
+      </section>
+
+      <section class="welcome-card" aria-label="Entrar no CineCouple">
+        <div class="segmented" role="group" aria-label="O que você quer fazer?">
+          <button type="button" data-welcome-mode="create" aria-pressed="true">Criar sala</button>
+          <button type="button" data-welcome-mode="join" aria-pressed="false">Tenho um código</button>
+        </div>
+
+        <form id="form-create" class="mt-6 space-y-4" novalidate>
+          <div>
+            <label for="create-name" class="field-label">Como sua dupla te chama?</label>
+            <input id="create-name" name="name" class="field" maxlength="30" autocomplete="nickname" placeholder="Ex.: Mari, Dudu, Lu" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block">Criar nossa sala</button>
+          <p class="text-sm text-mute">Você recebe um código de 6 letras para mandar para a outra pessoa.</p>
+        </form>
+
+        <form id="form-join" class="mt-6 space-y-4" novalidate hidden>
+          <div>
+            <label for="join-code" class="field-label">Código da sala</label>
+            <input id="join-code" name="code" class="field field-code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234" required>
+          </div>
+          <div>
+            <label for="join-name" class="field-label">Como sua dupla te chama?</label>
+            <input id="join-name" name="name" class="field" maxlength="30" autocomplete="nickname" placeholder="Ex.: Mari, Dudu, Lu" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg btn-block">Entrar na sala</button>
+        </form>
+
+        <p id="welcome-error" class="form-error mt-4" role="alert"></p>
+      </section>
+    </div>
+
+    <footer class="welcome-foot">
+      <p class="credit">Pôsteres: TMDB. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.</p>
+    </footer>
+  </main>
+
+  <!-- =============================================================== -->
+  <!-- Sala da dupla                                                    -->
+  <!-- =============================================================== -->
+  <div id="view-room" class="min-h-dvh pb-28 md:pb-16" hidden>
+    <header id="topbar" class="topbar">
+      <div class="topbar-inner">
+        <p class="wordmark"><i data-icon="ticket:solid"></i><span>Cine<b>Couple</b></span></p>
+
+        <nav id="tabs" class="tabs" role="tablist" aria-label="Listas da dupla">
+          <button type="button" class="tab" role="tab" id="tab-forYou" data-action="tab" data-tab="forYou" aria-controls="panel" aria-selected="true">
+            Para você <span class="tab-count"></span>
+          </button>
+          <button type="button" class="tab" role="tab" id="tab-mine" data-action="tab" data-tab="mine" aria-controls="panel" aria-selected="false" tabindex="-1">
+            Minhas indicações <span class="tab-count"></span>
+          </button>
+          <button type="button" class="tab" role="tab" id="tab-passport" data-action="tab" data-tab="passport" aria-controls="panel" aria-selected="false" tabindex="-1">
+            Passaporte <span class="tab-count"></span>
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-ghost btn-sm hidden md:inline-flex" data-action="open-roulette"><i data-icon="sparkles" data-class="icon-sm"></i>Roleta</button>
+          <button type="button" class="btn btn-primary btn-sm hidden md:inline-flex" data-action="open-recommend"><i data-icon="plus" data-class="icon-sm"></i>Indicar</button>
+          <button type="button" class="icon-btn" data-action="open-notifications" aria-label="Novidades">
+            <i data-icon="bell"></i><span id="notif-badge" class="badge" hidden></span>
+          </button>
+          <button type="button" class="room-pill" data-action="open-room" aria-label="Detalhes da sala">
+            <i data-icon="users" data-class="icon-sm"></i><span id="room-code">······</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="page">
+      <section id="mood-slot" class="mood-strip" aria-label="Humor da dupla hoje" aria-live="polite"></section>
+      <div id="session-slot"></div>
+      <section id="panel" role="tabpanel" aria-labelledby="tab-forYou"></section>
+      <footer class="mt-16 mb-6">
+        <p class="credit">Pôsteres, trailers e sinopses: TMDB. Onde assistir: JustWatch. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.</p>
+      </footer>
+    </main>
+
+    <nav class="action-bar md:hidden" aria-label="Ações rápidas">
+      <button type="button" class="btn btn-secondary flex-1" data-action="open-roulette"><i data-icon="sparkles" data-class="icon-sm"></i>Roleta</button>
+      <button type="button" class="btn btn-primary flex-[1.4]" data-action="open-recommend"><i data-icon="plus" data-class="icon-sm"></i>Indicar</button>
+    </nav>
+  </div>
+
+  <!-- =============================================================== -->
+  <!-- Detalhe do título                                                -->
+  <!-- =============================================================== -->
+  <dialog id="dlg-detail" class="sheet detail" aria-labelledby="detail-title"></dialog>
+
+  <!-- =============================================================== -->
+  <!-- Nova indicação                                                   -->
+  <!-- =============================================================== -->
+  <dialog id="dlg-recommend" class="sheet" aria-labelledby="rec-title">
+    <div class="sheet-inner">
+      <header class="sheet-head">
+        <h2 id="rec-title" class="sheet-title">Indicar para <span id="rec-partner">sua dupla</span></h2>
+        <button type="button" class="icon-btn" data-action="close-dialog" aria-label="Fechar"><i data-icon="x-mark"></i></button>
+      </header>
+
+      <div id="rec-step-search">
+        <label for="rec-search" class="field-label">Qual filme ou série?</label>
+        <div class="search-field">
+          <i data-icon="magnifying-glass"></i>
+          <input id="rec-search" type="search" class="field" autocomplete="off" spellcheck="false" placeholder="Busque pelo título" aria-describedby="rec-status">
+        </div>
+        <p id="rec-status" class="text-sm text-mute mt-2 min-h-5" aria-live="polite"></p>
+        <ul id="rec-results" class="results-grid mt-3" aria-label="Resultados da busca"></ul>
+      </div>
+
+      <form id="rec-form" class="space-y-5" novalidate hidden>
+        <div id="rec-preview" class="preview"></div>
+
+        <fieldset>
+          <legend class="field-label">Qual é a vibe?</legend>
+          <div id="rec-vibes" class="chip-grid"></div>
+        </fieldset>
+
+        <div>
+          <label for="rec-platform" class="field-label">Onde assistir</label>
+          <select id="rec-platform" class="field"></select>
+          <p id="rec-providers" class="text-xs text-mute mt-1.5 min-h-4"></p>
+        </div>
+
+        <div>
+          <div class="flex items-baseline justify-between gap-3">
+            <label for="rec-dedication" class="field-label">Por que escolhi isso pra você?</label>
+            <span id="rec-counter" class="text-xs text-mute tabular-nums">0/500</span>
+          </div>
+          <textarea id="rec-dedication" class="field" rows="4" maxlength="500" required placeholder="Lembrei de você na cena em que…"></textarea>
+        </div>
+
+        <p id="rec-error" class="form-error" role="alert"></p>
+
+        <div class="sheet-actions">
+          <button type="button" id="rec-back" class="btn btn-ghost">Trocar título</button>
+          <button type="submit" id="rec-submit" class="btn btn-primary">Enviar indicação</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- =============================================================== -->
+  <!-- Review emocional                                                 -->
+  <!-- =============================================================== -->
+  <dialog id="dlg-review" class="sheet" aria-labelledby="review-title">
+    <form id="review-form" class="sheet-inner space-y-6" novalidate>
+      <header class="sheet-head items-start">
+        <div id="review-head" class="flex items-start gap-3 min-w-0"></div>
+        <button type="button" class="icon-btn" data-action="close-dialog" aria-label="Fechar"><i data-icon="x-mark"></i></button>
+      </header>
+
+      <fieldset>
+        <div class="flex items-baseline justify-between gap-3">
+          <legend class="field-label">O que você sentiu? Escolha até 3</legend>
+          <span id="review-reactions-count" class="text-xs text-mute tabular-nums">0 de 3</span>
+        </div>
+        <div id="review-reactions" class="chip-grid"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend class="field-label">Quantos baldes de pipoca?</legend>
+        <div class="flex items-center gap-4 flex-wrap">
+          <div id="review-rating" class="bucket-row"></div>
+          <span id="review-rating-word" class="rating-word">Toque nos baldes</span>
+        </div>
+      </fieldset>
+
+      <div>
+        <div class="flex items-baseline justify-between gap-3">
+          <label for="review-message" class="field-label">O que sentiu ou qual foi sua cena favorita</label>
+          <span id="review-counter" class="text-xs text-mute tabular-nums">0/1000</span>
+        </div>
+        <textarea id="review-message" class="field" rows="4" maxlength="1000" placeholder="A cena que mais me pegou foi…"></textarea>
+      </div>
+
+      <p id="review-error" class="form-error" role="alert"></p>
+
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-ghost" data-action="close-dialog">Agora não</button>
+        <button type="submit" id="review-submit" class="btn btn-primary">Salvar no passaporte</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- =============================================================== -->
+  <!-- Roleta                                                           -->
+  <!-- =============================================================== -->
+  <dialog id="dlg-roulette" class="sheet" aria-labelledby="roulette-heading">
+    <div class="sheet-inner">
+      <header class="sheet-head">
+        <h2 id="roulette-heading" class="sheet-title">O que vamos ver hoje?</h2>
+        <button type="button" class="icon-btn" data-action="close-dialog" aria-label="Fechar"><i data-icon="x-mark"></i></button>
+      </header>
+
+      <div id="roulette-marquee" class="reel-frame">
+        <div id="roulette-window" class="reel-window">
+          <ul id="roulette-strip" class="reel-strip" aria-hidden="true"></ul>
+        </div>
+      </div>
+
+      <form id="roulette-form" class="mt-5 space-y-3" onsubmit="return false">
+        <fieldset class="segmented" aria-label="Sortear entre">
+          <label><input type="radio" name="source" value="all" checked><span>Da dupla</span></label>
+          <label><input type="radio" name="source" value="forMe"><span>Só para mim</span></label>
+          <label><input type="radio" name="source" value="forPartner"><span id="roulette-partner-label">Só as que fiz</span></label>
+        </fieldset>
+        <label class="toggle">
+          <input type="checkbox" name="matchMood" checked>
+          <span>Combinar com o humor de vocês hoje</span>
+        </label>
+      </form>
+
+      <p id="roulette-note" class="text-sm text-amber mt-3 min-h-5" aria-live="polite"></p>
+      <div id="roulette-result" class="roulette-result" aria-live="polite" hidden></div>
+
+      <button type="button" id="roulette-spin" class="btn btn-primary btn-lg btn-block mt-4"><i data-icon="sparkles:solid" data-class="icon-sm"></i>Girar a roleta</button>
+    </div>
+  </dialog>
+
+  <!-- =============================================================== -->
+  <!-- Humor                                                            -->
+  <!-- =============================================================== -->
+  <dialog id="dlg-mood" class="sheet" aria-labelledby="mood-title">
+    <div class="sheet-inner">
+      <header class="sheet-head">
+        <h2 id="mood-title" class="sheet-title">Como você chega no sofá hoje?</h2>
+        <button type="button" class="icon-btn" data-action="close-dialog" aria-label="Fechar"><i data-icon="x-mark"></i></button>
+      </header>
+      <div id="mood-options" class="mood-grid"></div>
+    </div>
+  </dialog>
+
+  <!-- =============================================================== -->
+  <!-- Novidades                                                        -->
+  <!-- =============================================================== -->
+  <dialog id="dlg-notifications" class="sheet drawer" aria-labelledby="notif-title">
+    <div class="sheet-inner">
+      <header class="sheet-head">
+        <h2 id="notif-title" class="sheet-title">Novidades</h2>
+        <button type="button" class="icon-btn" data-action="close-dialog" aria-label="Fechar"><i data-icon="x-mark"></i></button>
+      </header>
+      <div id="notif-push"></div>
+      <div id="notif-list" class="notif-list"></div>
+    </div>
+  </dialog>
+
+  <!-- =============================================================== -->
+  <!-- Sala                                                             -->
+  <!-- =============================================================== -->
+  <dialog id="dlg-room" class="sheet" aria-labelledby="room-title">
+    <div class="sheet-inner space-y-5">
+      <header class="sheet-head">
+        <h2 id="room-title" class="sheet-title">Sua sala</h2>
+        <button type="button" class="icon-btn" data-action="close-dialog" aria-label="Fechar"><i data-icon="x-mark"></i></button>
+      </header>
+
+      <div class="text-center">
+        <p id="room-dialog-code" class="code-display"></p>
+        <p id="room-dialog-partner" class="text-sm text-mute mt-3"></p>
+        <div class="flex flex-wrap justify-center gap-2 mt-4">
+          <button type="button" class="btn btn-secondary btn-sm" data-action="copy-code"><i data-icon="clipboard-document" data-class="icon-sm"></i>Copiar código</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-action="copy-invite"><i data-icon="share" data-class="icon-sm"></i>Copiar convite</button>
+        </div>
+      </div>
+
+      <div class="room-box">
+        <h3 class="flex items-center gap-2 font-bold"><i data-icon="device-phone-mobile" data-class="icon-sm"></i>Abrir em outro aparelho</h3>
+        <p class="text-sm text-mute mt-1">Seu link de acesso abre a sala como você em qualquer celular ou computador. Guarde e não mande para ninguém.</p>
+        <button type="button" class="btn btn-primary btn-sm mt-3" data-action="copy-access"><i data-icon="link" data-class="icon-sm"></i>Copiar meu link de acesso</button>
+      </div>
+
+      <button type="button" class="btn btn-danger btn-sm" data-action="leave"><i data-icon="arrow-left-start-on-rectangle" data-class="icon-sm"></i>Sair da sala neste aparelho</button>
+    </div>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+</body>
+</html>

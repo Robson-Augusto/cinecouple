@@ -1,0 +1,7 @@
+# Configuração do Cloudflare Pages (usada por `wrangler pages dev` e `wrangler pages deploy`).
+# Os segredos DATABASE_URL e TMDB_API_KEY NÃO ficam aqui:
+#   - em produção: painel do Pages → Settings → Variables and Secrets
+#   - localmente: arquivo .dev.vars (veja .dev.vars.example)
+name = "cinecouple"
+pages_build_output_dir = "./public"
+compatibility_date = "2025-09-01"

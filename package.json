@@ -1,0 +1,14 @@
+{
+  "name": "cinecouple",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sala de cinema privada para duas pessoas trocarem indicações, reações e memórias.",
+  "type": "module",
+  "scripts": {
+    "dev": "npx wrangler pages dev",
+    "deploy": "npx wrangler pages deploy"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2"
+  }
+}
